@@ -1,0 +1,6 @@
+{
+  "name": "Animal Battleground",
+  "description": "Strategic animal territory battles with tactical deployment, rare evolutions, and local multiplayer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

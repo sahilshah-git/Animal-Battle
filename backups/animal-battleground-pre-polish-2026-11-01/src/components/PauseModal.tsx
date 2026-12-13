@@ -1,0 +1,66 @@
+/**
+ * Pause Modal
+ */
+
+import React from 'react';
+import { Play, Volume2, VolumeX, Menu, RotateCcw } from 'lucide-react';
+
+interface PauseModalProps {
+  soundEnabled: boolean;
+  onToggleSound: () => void;
+  onResume: () => void;
+  onRestart: () => void;
+  onQuitToMenu: () => void;
+}
+
+export const PauseModal: React.FC<PauseModalProps> = ({
+  soundEnabled,
+  onToggleSound,
+  onResume,
+  onRestart,
+  onQuitToMenu,
+}) => {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="relative w-full max-w-xs rounded-3xl bg-slate-900 border border-slate-700 p-6 text-white shadow-2xl flex flex-col items-center">
+        <h3 className="text-2xl font-game font-extrabold text-amber-400 mb-4 tracking-wide">
+          GAME PAUSED
+        </h3>
+
+        <div className="w-full space-y-2.5">
+          <button
+            onClick={onResume}
+            className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-game font-black text-sm tracking-wide shadow-lg shadow-emerald-950/40 transition-transform active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Play className="w-4 h-4 fill-slate-950" />
+            RESUME BATTLE
+          </button>
+
+          <button
+            onClick={onToggleSound}
+            className="w-full py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-game font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          >
+            {soundEnabled ? <Volume2 className="w-4 h-4 text-emerald-400" /> : <VolumeX className="w-4 h-4 text-rose-400" />}
+            {soundEnabled ? 'SOUND: ON' : 'SOUND: MUTED'}
+          </button>
+
+          <button
+            onClick={onRestart}
+            className="w-full py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-game font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <RotateCcw className="w-4 h-4 text-amber-400" />
+            RESTART MATCH
+          </button>
+
+          <button
+            onClick={onQuitToMenu}
+            className="w-full py-2 rounded-xl text-slate-400 hover:text-white font-medium text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Menu className="w-3.5 h-3.5" />
+            QUIT TO MAIN MENU
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
