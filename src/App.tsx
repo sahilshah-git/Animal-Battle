@@ -14,7 +14,7 @@ import { PauseModal } from './components/PauseModal';
 import { LanLobbyModal, LanLobbyStatus } from './components/LanLobbyModal';
 import { BattleSimulation, NUM_LANES } from './game/simulation';
 import { LocalAIOpponent } from './game/ai';
-import { applyBattleState, captureBattleState, LanRoomClient, LanRoomMessage } from './game/lanRoom';
+import { applyBattleState, captureBattleState, LanRoomClient, LanRoomMessage, stopNativeLanServer } from './game/lanRoom';
 import { StorageManager } from './game/storage';
 import { sound } from './game/audio';
 import {
@@ -278,7 +278,7 @@ export default function App() {
     }
   }, [startNewBattle]);
 
-  const connectLanRoom = useCallback(async (action: 'create-room' | 'join-room', code?: string) => {
+  const connectLanRoom = useCallback(async (action: 'create-room' | 'join-room', code?: string, hostAddress?: string) => {
     lanClientRef.current?.close();
     const client = new LanRoomClient();
     client.onMessage = handleLanMessage;
@@ -286,12 +286,13 @@ export default function App() {
     setLanError('');
     setLanStatus('connecting');
     try {
-      await client.connect(action, code);
+      await client.connect(action, code, hostAddress);
     } catch (error) {
       setLanError(error instanceof Error ? error.message : 'Could not connect to the LAN room server.');
       setLanStatus('idle');
       client.close();
       if (lanClientRef.current === client) lanClientRef.current = null;
+      if (action === 'create-room') void stopNativeLanServer();
     }
   }, [handleLanMessage]);
 
@@ -310,6 +311,7 @@ export default function App() {
     if (screenState !== 'PLAYING') {
       lanClientRef.current?.close();
       lanClientRef.current = null;
+      void stopNativeLanServer();
       setLanRole(null);
       setLanStatus('idle');
     }
@@ -318,6 +320,7 @@ export default function App() {
   const returnToMainMenu = useCallback(() => {
     lanClientRef.current?.close();
     lanClientRef.current = null;
+    void stopNativeLanServer();
     setLanRole(null);
     setLanStatus('idle');
     setShowLanLobby(false);
@@ -498,7 +501,7 @@ export default function App() {
           hostUrls={lanHostUrls}
           error={lanError}
           onCreateRoom={() => void connectLanRoom('create-room')}
-          onJoinRoom={(code) => void connectLanRoom('join-room', code)}
+          onJoinRoom={(code, hostAddress) => void connectLanRoom('join-room', code, hostAddress)}
           onStartMatch={startLanMatch}
           onClose={closeLanLobby}
         />
