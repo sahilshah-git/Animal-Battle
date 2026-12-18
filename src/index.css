@@ -34,38 +34,10 @@
 }
 
 .battle-hud-safe-area {
-  padding-top: max(0.5rem, env(safe-area-inset-top));
-  padding-right: max(0.5rem, env(safe-area-inset-right));
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-  padding-left: max(0.5rem, env(safe-area-inset-left));
-}
-
-.mobile-opponent-queue {
-  top: calc(env(safe-area-inset-top) + 4.1rem);
-  bottom: auto;
-}
-
-.mobile-player-queue {
-  top: auto;
-  bottom: calc(env(safe-area-inset-bottom) + 11.25rem);
-}
-
-@media (min-width: 640px) {
-  .mobile-opponent-queue,
-  .mobile-player-queue {
-    top: 124px;
-    bottom: 132px;
-  }
-}
-
-@media (max-height: 680px) and (max-width: 639px) {
-  .mobile-opponent-queue {
-    top: calc(env(safe-area-inset-top) + 3.6rem);
-  }
-
-  .mobile-player-queue {
-    bottom: calc(env(safe-area-inset-bottom) + 10.5rem);
-  }
+  padding-top: max(0.35rem, env(safe-area-inset-top));
+  padding-right: max(0.35rem, env(safe-area-inset-right));
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+  padding-left: max(0.35rem, env(safe-area-inset-left));
 }
 
 .font-game {

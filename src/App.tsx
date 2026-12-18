@@ -10,7 +10,6 @@ import { BattleHUD } from './components/BattleHUD';
 import { EvolutionModal } from './components/EvolutionModal';
 import { ResultsModal } from './components/ResultsModal';
 import { CollectionModal } from './components/CollectionModal';
-import { GodotExportModal } from './components/GodotExportModal';
 import { PauseModal } from './components/PauseModal';
 import { LanLobbyModal, LanLobbyStatus } from './components/LanLobbyModal';
 import { BattleSimulation, NUM_LANES } from './game/simulation';
@@ -42,7 +41,6 @@ export default function App() {
   const [activeEvolution, setActiveEvolution] = useState<EvolutionSummary | null>(null);
   const [matchResults, setMatchResults] = useState<MatchStats | null>(null);
   const [showCollection, setShowCollection] = useState<boolean>(false);
-  const [showGodotModal, setShowGodotModal] = useState<boolean>(false);
   const [isMobileFrame, setIsMobileFrame] = useState<boolean>(true);
   const [showLanLobby, setShowLanLobby] = useState(false);
   const [lanStatus, setLanStatus] = useState<LanLobbyStatus>('idle');
@@ -183,9 +181,12 @@ export default function App() {
   );
 
   // Lane click on canvas
-  const handleLaneClick = (laneIndex: number) => {
+  const handleLaneClick = (laneIndex: number, side: 'TOP' | 'BOTTOM') => {
     setSelectedLane(laneIndex);
-    if (battleMode === 'LOCAL') return;
+    if (battleMode === 'LOCAL') {
+      handleDeploy(laneIndex, side === 'TOP' ? 'ENEMY' : 'PLAYER');
+      return;
+    }
     handleDeploy(laneIndex);
   };
 
@@ -401,7 +402,6 @@ export default function App() {
             setShowLanLobby(true);
           }}
           onOpenCollection={() => setShowCollection(true)}
-          onOpenGodotModal={() => setShowGodotModal(true)}
           onUpdateSave={(updated) => setSaveData(updated)}
         />
       )}
@@ -409,44 +409,37 @@ export default function App() {
       {/* Playing Active Battle View */}
       {screenState === 'PLAYING' && simulationRef.current && (
         <div className="relative w-full h-full min-h-0 flex items-center justify-center bg-gradient-to-b from-slate-950 via-emerald-950/30 to-slate-950">
+          {/* Viewport Aspect Mode Toggle in Desktop Corner */}
+          <div className="absolute top-3 right-3 z-30 hidden sm:flex items-center gap-1.5 bg-slate-900/80 backdrop-blur-md px-2 py-1 rounded-xl border border-slate-800 text-xs">
+            <button
+              onClick={() => setIsMobileFrame(true)}
+              className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                isMobileFrame ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+              title="Mobile Phone Viewport"
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => setIsMobileFrame(false)}
+              className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                !isMobileFrame ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+              title="Full Viewport"
+            >
+              <Monitor className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
           {/* Framed Viewport Container */}
           <div
-            className={`relative flex items-center justify-center transition-all ${
+            className={`relative flex flex-col transition-all ${
               isMobileFrame
-                ? 'w-full max-w-[490px] h-full max-h-[960px] p-1 sm:p-2'
+                ? 'w-full max-w-[490px] h-full max-h-[960px]'
                 : 'w-full h-full min-h-0'
             }`}
           >
-            {/* Viewport Aspect Mode Toggle in Desktop Corner */}
-            <div className="absolute top-3 right-3 z-30 hidden sm:flex items-center gap-1.5 bg-slate-900/80 backdrop-blur-md px-2 py-1 rounded-xl border border-slate-800 text-xs">
-              <button
-                onClick={() => setIsMobileFrame(true)}
-                className={`p-1 rounded-lg transition-colors cursor-pointer ${
-                  isMobileFrame ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
-                }`}
-                title="Mobile Phone Viewport"
-              >
-                <Smartphone className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => setIsMobileFrame(false)}
-                className={`p-1 rounded-lg transition-colors cursor-pointer ${
-                  !isMobileFrame ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
-                }`}
-                title="Full Viewport"
-              >
-                <Monitor className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {/* 2.5D Canvas Battlefield */}
-            <BattlefieldCanvas
-              simulation={simulationRef.current}
-              selectedLane={selectedLane}
-              onLaneClick={handleLaneClick}
-            />
-
-            {/* Low-Occlusion Touch/Click Battle HUD */}
+            {/* Simplified Responsive Battle HUD + Fit-to-Screen Battlefield */}
             <BattleHUD
               simulation={simulationRef.current}
               selectedLane={selectedLane}
@@ -456,7 +449,13 @@ export default function App() {
               onTriggerOpponentEvolution={battleMode === 'LOCAL' ? handleOpponentEvolution : undefined}
               onTriggerRareEvolution={handleTriggerRareEvolution}
               onPause={() => setIsPaused(true)}
-            />
+            >
+              <BattlefieldCanvas
+                simulation={simulationRef.current}
+                selectedLane={selectedLane}
+                onLaneClick={handleLaneClick}
+              />
+            </BattleHUD>
           </div>
         </div>
       )}
@@ -490,9 +489,6 @@ export default function App() {
           onClose={() => setShowCollection(false)}
         />
       )}
-
-      {/* Godot 4 Android Architecture Modal */}
-      {showGodotModal && <GodotExportModal onClose={() => setShowGodotModal(false)} />}
 
       {showLanLobby && (
         <LanLobbyModal

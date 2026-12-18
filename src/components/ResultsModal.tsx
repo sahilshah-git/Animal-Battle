@@ -6,7 +6,7 @@
 import React from 'react';
 import { Faction, MatchStats } from '../game/types';
 import { AnimalPortrait } from './AnimalArtwork';
-import { Trophy, Coins, Sparkles, RefreshCw, Menu } from 'lucide-react';
+import { Trophy, Coins, Sparkles, RefreshCw, Menu, X } from 'lucide-react';
 
 interface ResultsModalProps {
   stats: MatchStats | null;
@@ -49,6 +49,13 @@ export const ResultsModal: React.FC<ResultsModalProps> = ({
             : 'bg-gradient-to-b from-rose-950 via-slate-900 to-slate-950 border-rose-500/70'
         }`}
       >
+        <button
+          onClick={onMainMenu}
+          className="absolute right-3 top-3 rounded-xl p-2 text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer z-20"
+          aria-label="Close results dialog"
+        >
+          <X className="w-5 h-5" />
+        </button>
         {/* Illustrated Character Showcase Header */}
         <div className="my-1 flex flex-col items-center">
           <div className="relative flex items-end justify-center -space-x-3 mb-2">

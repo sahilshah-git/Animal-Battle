@@ -23,7 +23,7 @@ export const VIRTUAL_WIDTH = 720;
 export const VIRTUAL_HEIGHT = 1000;
 const MAX_PARTICLES = 90;            // Mobile performance cap
 const DEPLOY_INTERVAL_SEC = 0.35;    // Small pacing gap between units deployed by the same side
-const DEPLOY_QUEUE_SIZE = 5;
+const DEPLOY_QUEUE_SIZE = 3;
 const TERRITORY_SIEGE_SECONDS = 8;   // Give a successful breach time to deal meaningful damage
 const MAX_TERRITORY_DAMAGE_PER_UNIT = 80; // One animal can never destroy a full 100-point territory
 const getTerritorySiegeBudget = (territoryDps: number, statMultiplier = 1) =>
@@ -200,12 +200,12 @@ export class BattleSimulation {
       this.playerEnergy -= def.cost;
       this.cooldowns.PLAYER[defId] = def.cooldownSec;
       this.playerRareMeter = Math.min(this.rareMeterMax, this.playerRareMeter + def.cost * 0.25);
-      sound.playSpawn(true);
+      sound.playSpawn(true, def.faction);
     } else {
       this.enemyEnergy -= def.cost;
       this.cooldowns.ENEMY[defId] = def.cooldownSec;
       this.enemyRareMeter = Math.min(this.rareMeterMax, this.enemyRareMeter + def.cost * 0.25);
-      sound.playSpawn(false);
+      sound.playSpawn(false, def.faction);
     }
     this.unitsDeployedCount++;
     this.deployCooldowns[team] = DEPLOY_INTERVAL_SEC;
@@ -334,9 +334,8 @@ export class BattleSimulation {
       this.spawnAuraBurst(laneX, targetUnit.y, newDef.accentColor);
       this.spawnShockwaveRing(laneX, targetUnit.y, 130, newDef.primaryColor);
 
-      if (team === 'PLAYER') {
-        sound.playEvolution();
-      } else {
+      sound.playEvolution(newDef.faction);
+      if (team !== 'PLAYER') {
         sound.playLightning();
         this.addFloatingText(laneX, targetUnit.y - 30, `EVOLVED: ${newDef.name}!`, '#FBBF24');
       }
@@ -374,8 +373,8 @@ export class BattleSimulation {
       this.spawnAuraBurst(laneX, spawnY, newDef.accentColor);
       this.spawnShockwaveRing(laneX, spawnY, 130, newDef.primaryColor);
 
-      if (team === 'PLAYER') sound.playEvolution();
-      else sound.playLightning();
+      sound.playEvolution(newDef.faction);
+      if (team !== 'PLAYER') sound.playLightning();
       if (showDialog) this.onEvolutionTriggered?.({
         oldName: 'Field Summon',
         newName: newDef.name,
@@ -718,7 +717,7 @@ export class BattleSimulation {
       pLead.attackAnimTimer = 0.32;
       const dmg = this.applyDamage(eLead, pDef.attack, lane);
       this.addFloatingText(laneX - 18, eLead.y - 12, `-${dmg}`, '#EF4444');
-      sound.playClash(pDef.rarity === 'COMMON' ? 0.9 : 1.3);
+      sound.playAnimalFight(pDef.faction, pDef.rarity === 'COMMON' ? 0.9 : 1.3);
 
       if (pLead.abilityTimer <= 0 && pDef.specialAbility !== 'NONE') {
         this.executeSpecialAbility(pLead, lane);
@@ -730,6 +729,7 @@ export class BattleSimulation {
       eLead.attackAnimTimer = 0.32;
       const dmg = this.applyDamage(pLead, eDef.attack, lane);
       this.addFloatingText(laneX + 18, pLead.y + 12, `-${dmg}`, '#F97316');
+      sound.playAnimalFight(eDef.faction, eDef.rarity === 'COMMON' ? 0.85 : 1.2);
 
       if (eLead.abilityTimer <= 0 && eDef.specialAbility !== 'NONE') {
         this.executeSpecialAbility(eLead, lane);
@@ -870,6 +870,7 @@ export class BattleSimulation {
 
     if (unit.hp <= 0) {
       this.unitsDefeatedCount++;
+      sound.playAnimalDeath(def.faction);
       if (unit.team === 'PLAYER') {
         this.enemyRareMeter = Math.min(this.rareMeterMax, this.enemyRareMeter + 8.0);
       } else {

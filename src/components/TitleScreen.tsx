@@ -14,7 +14,6 @@ import {
   Volume2,
   VolumeX,
   Play,
-  Smartphone,
   Coins,
   Gauge,
   Users,
@@ -27,7 +26,6 @@ interface TitleScreenProps {
   onStartLocalGame: () => void;
   onOpenLanLobby: () => void;
   onOpenCollection: () => void;
-  onOpenGodotModal: () => void;
   onUpdateSave: (newSave: GameSaveData) => void;
 }
 
@@ -37,7 +35,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStartLocalGame,
   onOpenLanLobby,
   onOpenCollection,
-  onOpenGodotModal,
   onUpdateSave,
 }) => {
   const [resetConfirm, setResetConfirm] = useState(false);
@@ -160,14 +157,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             ) : (
               <VolumeX className="w-4 h-4 text-rose-400" />
             )}
-          </button>
-
-          <button
-            onClick={onOpenGodotModal}
-            className="flex items-center gap-1.5 px-2 sm:px-3.5 py-2 rounded-2xl bg-indigo-950/90 hover:bg-indigo-900 border-2 border-indigo-400/70 text-indigo-200 font-game font-bold text-xs transition-colors cursor-pointer shadow-lg"
-          >
-            <Smartphone className="w-4 h-4" />
-            <span className="hidden sm:inline">Godot 4 Build</span>
           </button>
         </div>
       </div>

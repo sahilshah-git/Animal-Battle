@@ -18,7 +18,7 @@ import { BATTLE_CHARACTER_SPRITES, drawAnimalUnit25D } from './AnimalArtwork';
 interface BattlefieldCanvasProps {
   simulation: BattleSimulation;
   selectedLane: number;
-  onLaneClick: (laneIndex: number) => void;
+  onLaneClick: (laneIndex: number, side: 'TOP' | 'BOTTOM') => void;
 }
 
 // Pre-computed static decorative positions so scenery never flickers
@@ -267,18 +267,27 @@ export const BattlefieldCanvas: React.FC<BattlefieldCanvasProps> = ({
         clickedLane = lane;
       }
     }
-    if (closestDistance <= VIRTUAL_WIDTH / NUM_LANES * 0.45) onLaneClick(clickedLane);
+    if (closestDistance <= VIRTUAL_WIDTH / NUM_LANES * 0.45) {
+      onLaneClick(clickedLane, laneProgress < 0.5 ? 'TOP' : 'BOTTOM');
+    }
   };
 
   return (
-    <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
+    <div
+      className="relative w-full h-full flex items-center justify-center overflow-hidden"
+      style={{ containerType: 'size' }}
+    >
       <canvas
         ref={canvasRef}
         width={VIRTUAL_WIDTH}
         height={VIRTUAL_HEIGHT}
         onPointerDown={handlePointerDown}
-        className="max-h-full max-w-full aspect-[720/1000] object-contain cursor-pointer shadow-2xl rounded-3xl border-2 border-amber-900/40"
-        style={{ touchAction: 'none' }}
+        className="cursor-pointer shadow-2xl rounded-2xl sm:rounded-3xl border-2 border-amber-900/40"
+        style={{
+          width: 'min(100cqw, calc(100cqh * 720 / 1000))',
+          height: 'min(100cqh, calc(100cqw * 1000 / 720))',
+          touchAction: 'none',
+        }}
       />
     </div>
   );

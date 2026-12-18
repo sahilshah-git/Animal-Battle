@@ -1,3 +1,5 @@
+import type { Faction } from './types';
+
 /**
  * Procedural Web Audio API sound generator for Sheep vs Cow
  * Completely offline, zero external audio asset dependencies.
@@ -7,6 +9,8 @@ class SoundSystem {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
   private masterGain: GainNode | null = null;
+  private lastFightSoundAt: number = 0;
+  private lastDeathSoundAt: number = 0;
 
   constructor() {
     // Initialized lazily on first user interaction to comply with browser autoplay policies
@@ -38,8 +42,90 @@ class SoundSystem {
     return this.isMuted;
   }
 
-  /** Quick deploy whoosh + harmonic blip */
-  public playSpawn(isPlayer: boolean = true) {
+  /** Synthesizes a procedural Cow "Moo" or Sheep "Baa" vocalization */
+  private playAnimalVoice(
+    faction: Faction,
+    mode: 'launch' | 'fight' | 'death' | 'evolve'
+  ) {
+    if (!this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    if (faction === 'COW') {
+      // Deep resonant moo / bull bellow
+      osc.type = 'sawtooth';
+      filter.type = 'lowpass';
+      filter.Q.value = 3.2;
+
+      const duration = mode === 'fight' ? 0.14 : mode === 'death' ? 0.34 : mode === 'evolve' ? 0.42 : 0.24;
+      const baseFreq = mode === 'fight' ? 115 : mode === 'death' ? 140 : mode === 'evolve' ? 110 : 128;
+      const peakFreq = mode === 'death' ? 72 : mode === 'evolve' ? 175 : mode === 'fight' ? 145 : 162;
+      const endFreq = mode === 'death' ? 58 : mode === 'evolve' ? 155 : 108;
+
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.linearRampToValueAtTime(peakFreq, now + duration * 0.4);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+
+      filter.frequency.setValueAtTime(mode === 'death' ? 420 : 520, now);
+      filter.frequency.linearRampToValueAtTime(mode === 'evolve' ? 920 : 680, now + duration * 0.35);
+      filter.frequency.exponentialRampToValueAtTime(240, now + duration);
+
+      const vol = mode === 'fight' ? 0.16 : mode === 'death' ? 0.22 : 0.26;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } else {
+      // Bright bleating sheep "Baa" with fast tremolo vibrato
+      osc.type = 'triangle';
+      filter.type = 'bandpass';
+      filter.Q.value = 2.0;
+
+      const duration = mode === 'fight' ? 0.13 : mode === 'death' ? 0.30 : mode === 'evolve' ? 0.38 : 0.22;
+      const baseFreq = mode === 'fight' ? 350 : mode === 'death' ? 370 : mode === 'evolve' ? 390 : 320;
+      const peakFreq = mode === 'death' ? 240 : mode === 'evolve' ? 490 : 390;
+      const endFreq = mode === 'death' ? 155 : mode === 'evolve' ? 440 : 295;
+
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.linearRampToValueAtTime(peakFreq, now + duration * 0.3);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(110, endFreq), now + duration);
+
+      filter.frequency.setValueAtTime(950, now);
+      filter.frequency.linearRampToValueAtTime(1250, now + duration * 0.4);
+
+      // Tremolo LFO for classic sheep bleat flutter
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      lfo.frequency.value = mode === 'death' ? 18 : 26;
+      lfoGain.gain.value = 0.08;
+      lfo.connect(lfoGain);
+      lfoGain.connect(gain.gain);
+
+      const vol = mode === 'fight' ? 0.18 : mode === 'death' ? 0.22 : 0.25;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      lfo.start(now);
+      osc.start(now);
+      lfo.stop(now + duration + 0.02);
+      osc.stop(now + duration + 0.02);
+    }
+  }
+
+  /** Quick deploy whoosh + animal launch voice (Moo / Baa) */
+  public playSpawn(isPlayer: boolean = true, faction?: Faction) {
     if (this.isMuted) return;
     this.initContext();
     if (!this.ctx || !this.masterGain) return;
@@ -55,7 +141,7 @@ class SoundSystem {
     osc.frequency.setValueAtTime(startFreq, now);
     osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.12);
 
-    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.setValueAtTime(0.22, now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
 
     osc.connect(gain);
@@ -63,6 +149,35 @@ class SoundSystem {
 
     osc.start(now);
     osc.stop(now + 0.15);
+
+    if (faction) {
+      this.playAnimalVoice(faction, 'launch');
+    }
+  }
+
+  /** Animal combat clash + cow/sheep battle cry (throttled to avoid audio clipping) */
+  public playAnimalFight(faction: Faction, intensity: number = 1.0) {
+    this.playClash(intensity);
+    if (this.isMuted) return;
+    this.initContext();
+    if (!this.ctx) return;
+
+    const nowMs = performance.now();
+    if (nowMs - this.lastFightSoundAt < 140) return;
+    this.lastFightSoundAt = nowMs;
+    this.playAnimalVoice(faction, 'fight');
+  }
+
+  /** Animal defeat cry when a cow or sheep dies (throttled) */
+  public playAnimalDeath(faction: Faction) {
+    if (this.isMuted) return;
+    this.initContext();
+    if (!this.ctx) return;
+
+    const nowMs = performance.now();
+    if (nowMs - this.lastDeathSoundAt < 110) return;
+    this.lastDeathSoundAt = nowMs;
+    this.playAnimalVoice(faction, 'death');
   }
 
   /** Punchy physical collision / clash */
@@ -170,11 +285,15 @@ class SoundSystem {
     });
   }
 
-  /** Evolution fanfare cutscene */
-  public playEvolution() {
+  /** Evolution fanfare cutscene + heroic cow/sheep cry */
+  public playEvolution(faction?: Faction) {
     if (this.isMuted) return;
     this.initContext();
     if (!this.ctx || !this.masterGain) return;
+
+    if (faction) {
+      this.playAnimalVoice(faction, 'evolve');
+    }
 
     const now = this.ctx.currentTime;
     const notes = [392.00, 523.25, 659.25, 783.99, 1046.50]; // G4, C5, E5, G5, C6

@@ -7,7 +7,7 @@
 import React from 'react';
 import { EvolutionSummary } from '../game/types';
 import { AnimalPortrait } from './AnimalArtwork';
-import { Sparkles, Shield, Swords, Heart, Zap } from 'lucide-react';
+import { Sparkles, Shield, Swords, Heart, Zap, X } from 'lucide-react';
 
 interface EvolutionModalProps {
   summary: EvolutionSummary | null;
@@ -23,6 +23,13 @@ export const EvolutionModal: React.FC<EvolutionModalProps> = ({ summary, onClose
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-3 bg-black/80 backdrop-blur-md animate-in fade-in duration-200" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))', paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
       <div className="relative max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-3xl bg-gradient-to-b from-indigo-950 via-purple-950 to-slate-950 p-4 sm:p-6 text-white border-2 border-amber-400/90 shadow-[0_0_60px_rgba(234,179,8,0.55)] flex flex-col items-center">
+        <button
+          onClick={onClose}
+          className="absolute right-3 top-3 rounded-xl p-2 text-amber-200/80 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+          aria-label="Close evolution dialog"
+        >
+          <X className="w-5 h-5" />
+        </button>
         {/* Top Header */}
         <div className="text-center mb-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 font-game font-bold text-xs uppercase tracking-wider mb-1 border border-amber-400/40">
